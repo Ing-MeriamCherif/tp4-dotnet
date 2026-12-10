@@ -35,14 +35,20 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDb"));
 builder.Services.AddSingleton<IMongoClient>(sp =>
     new MongoClient(sp.GetRequiredService<IOptions<MongoDbSettings>>().Value.ConnectionString));
-builder.Services.AddSingleton<ReviewService>();
 
-builder.Services.AddScoped<RentalService>();
 
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<CatalogDbContext>());
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<RentalDbContext>());
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
+
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 var app = builder.Build();
 

@@ -1,36 +1,26 @@
 using Cinema.Models;
-using Microsoft.Extensions.Options;
-using MongoDB.Driver;
+using Cinema.Repositories;
 
 namespace Cinema.Services;
 
-public class ReviewService
+public class ReviewService : IReviewService
 {
-    private readonly IMongoCollection<Review> _reviews;
+    private readonly IReviewRepository _reviews;
 
-    public ReviewService(IMongoClient client, IOptions<MongoDbSettings> options)
-    {
-        var settings = options.Value;
-        var database = client.GetDatabase(settings.DatabaseName);
-        _reviews = database.GetCollection<Review>(settings.ReviewsCollection);
+    public ReviewService(IReviewRepository reviews) => _reviews = reviews;
 
-        _reviews.Indexes.CreateOne(new CreateIndexModel<Review>(
-            Builders<Review>.IndexKeys.Ascending(r => r.MovieId)));
-    }
-
-    public Task<List<Review>> GetByMovieAsync(int movieId) =>
-        _reviews.Find(r => r.MovieId == movieId)
-                .SortByDescending(r => r.CreatedAt)
-                .ToListAsync();
-
-    public Task AddAsync(Review review) => _reviews.InsertOneAsync(review);
+    public Task<List<Review>> GetByMovieAsync(int movieId) => _reviews.GetByMovieAsync(movieId);
 
     public async Task<double?> AverageRatingAsync(int movieId)
     {
-        var result = await _reviews.Aggregate()
-            .Match(r => r.MovieId == movieId)
-            .Group(r => r.MovieId, g => new { Avg = g.Average(x => x.Rating) })
-            .FirstOrDefaultAsync();
-        return result?.Avg;
+        var avg = await _reviews.AverageRatingAsync(movieId);
+        return avg is null ? null : Math.Round(avg.Value, 1);
+    }
+
+    public Task AddAsync(Review review)
+    {
+        review.Rating = Math.Clamp(review.Rating, 1, 5);
+        review.Tags = review.Tags.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return _reviews.AddAsync(review);
     }
 }

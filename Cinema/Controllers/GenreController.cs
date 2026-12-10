@@ -1,24 +1,16 @@
-using Cinema.Repositories;
 using Cinema.Models;
-using Cinema.ViewModels;
+using Cinema.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cinema.Controllers;
 
 public class GenreController : Controller
 {
-    private readonly IGenericRepository<Genre> _genres;
-    private readonly IUnitOfWork _uow;
+    private readonly IGenreService _genres;
 
-    public GenreController(IGenericRepository<Genre> genres, IUnitOfWork uow)
-    {
-        _genres = genres;
-        _uow = uow;
-    }
+    public GenreController(IGenreService genres) => _genres = genres;
 
-    public async Task<IActionResult> Index()
-        => View(await _genres.GetAllAsync());
+    public async Task<IActionResult> Index() => View(await _genres.GetAllAsync());
 
     public IActionResult Create() => View();
 
@@ -28,8 +20,39 @@ public class GenreController : Controller
     {
         if (!ModelState.IsValid) return View(genre);
 
-        await _genres.AddAsync(genre);
-        await _uow.SaveChangesAsync();
+        await _genres.CreateAsync(genre);
+        TempData["Success"] = $"Genre « {genre.Name} » créé.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        var genre = await _genres.GetByIdAsync(id);
+        return genre is null ? NotFound() : View(genre);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Guid id, [Bind("Id,Name")] Genre genre)
+    {
+        if (id != genre.Id) return NotFound();
+        if (!ModelState.IsValid) return View(genre);
+
+        return await _genres.RenameAsync(id, genre.Name) ? RedirectToAction(nameof(Index)) : NotFound();
+    }
+
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var genre = await _genres.GetByIdAsync(id);
+        return genre is null ? NotFound() : View(genre);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(Guid id)
+    {
+        var result = await _genres.DeleteAsync(id);
+        if (!result.Success) TempData["Error"] = result.Error;
         return RedirectToAction(nameof(Index));
     }
 }

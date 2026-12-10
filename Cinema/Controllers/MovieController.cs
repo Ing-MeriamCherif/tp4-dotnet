@@ -1,54 +1,41 @@
-using Cinema.Data;
 using Cinema.Models;
-using Cinema.ViewModels;
 using Cinema.Services;
+using Cinema.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cinema.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly CatalogDbContext _db;
-    private readonly RentalDbContext _rentalDb;
-    private readonly RentalService _rentals;
-    private readonly ReviewService _reviews;
+    private readonly IMovieService _movies;
+    private readonly IReviewService _reviews;
+    private readonly IRentalService _rentals;
+    private readonly ICustomerService _customers;
 
-    public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
-                           RentalService rentals, ReviewService reviews)
+    public MovieController(IMovieService movies, IReviewService reviews, IRentalService rentals, ICustomerService customers)
     {
-        _db = db;
-        _rentalDb = rentalDb;
-        _rentals = rentals;
+        _movies = movies;
         _reviews = reviews;
+        _rentals = rentals;
+        _customers = customers;
     }
 
-    public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
+    public async Task<IActionResult> Index(string? keyword, Guid? genreId, bool onlyAvailable = false,
+                                           string? sortOrder = null, int page = 1, int pageSize = 5)
     {
-        pageSize = Math.Clamp(pageSize, 1, 50);
-
-        IQueryable<Movie> query = _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre);
-
-        query = sortOrder switch
-        {
-            "name_desc"  => query.OrderByDescending(m => m.Name),
-            "genre"      => query.OrderBy(m => m.Genre!.Name).ThenBy(m => m.Name),
-            "genre_desc" => query.OrderByDescending(m => m.Genre!.Name).ThenBy(m => m.Name),
-            _            => query.OrderBy(m => m.Name),
-        };
-
-        var total = await _db.Movies.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        page = Math.Clamp(page, 1, totalPages);
-
-        var movies = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var result = await _movies.SearchPagedAsync(keyword, genreId, onlyAvailable, sortOrder, page, pageSize);
+        var genres = await _movies.GetGenresAsync();
 
         return View(new MovieIndexViewModel
         {
-            Movies = movies, SortOrder = sortOrder, Page = page, PageSize = pageSize, TotalCount = total,
+            Result = result,
+            SortOrder = sortOrder,
+            Keyword = keyword,
+            GenreId = genreId,
+            OnlyAvailable = onlyAvailable,
+            Genres = new SelectList(genres, nameof(Genre.Id), nameof(Genre.Name), genreId),
         });
     }
 
@@ -69,26 +56,21 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
     {
-        if (ModelState.GetFieldValidationState(nameof(Movie.GenreId)) != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid
-            && !await _db.Genres.AnyAsync(g => g.Id == movie.GenreId))
-            ModelState.AddModelError(nameof(Movie.GenreId), "Veuillez choisir un genre.");
-
+        await CheckGenreAsync(movie.GenreId);
         if (!ModelState.IsValid)
         {
             await LoadGenresAsync(movie.GenreId);
             return View(movie);
         }
 
-        movie.IsAvailable = true;
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movies.CreateAsync(movie);
         return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
-        var movie = await _db.Movies.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movies.GetByIdAsync(id.Value);
         if (movie is null) return NotFound();
 
         await LoadGenresAsync(movie.GenreId);
@@ -100,43 +82,33 @@ public class MovieController : Controller
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId,RowVersion")] Movie input)
     {
         if (id != input.Id) return NotFound();
-        if (ModelState.GetFieldValidationState(nameof(Movie.GenreId)) != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid
-            && !await _db.Genres.AnyAsync(g => g.Id == input.GenreId))
-            ModelState.AddModelError(nameof(Movie.GenreId), "Veuillez choisir un genre.");
-
+        await CheckGenreAsync(input.GenreId);
         if (!ModelState.IsValid)
         {
             await LoadGenresAsync(input.GenreId);
             return View(input);
         }
 
-        var movie = await _db.Movies.FirstOrDefaultAsync(m => m.Id == id);
-        if (movie is null) return NotFound();
-
-        _db.Entry(movie).Property(m => m.RowVersion).OriginalValue = input.RowVersion;
-        movie.Name = input.Name;
-        movie.GenreId = input.GenreId;
-
-        try
+        switch (await _movies.UpdateAsync(id, input.Name, input.GenreId, input.RowVersion))
         {
-            await _db.SaveChangesAsync();
+            case UpdateStatus.NotFound:
+                return NotFound();
+            case UpdateStatus.Conflict:
+                var current = await _movies.GetByIdAsync(id);
+                if (current is null) return NotFound();
+                await LoadGenresAsync(current.GenreId);
+                ModelState.Clear();
+                ModelState.AddModelError("", "Ce film a été modifié (ou loué) pendant que vous l'éditiez. Les valeurs actuelles ont été rechargées : vérifiez-les puis enregistrez à nouveau.");
+                return View(current);
+            default:
+                return RedirectToAction(nameof(Index));
         }
-        catch (DbUpdateConcurrencyException)
-        {
-            var current = await _db.Movies.AsNoTracking().FirstAsync(m => m.Id == id);
-            await LoadGenresAsync(current.GenreId);
-            ModelState.Clear();
-            ModelState.AddModelError("", "Ce film a été modifié (ou loué) pendant que vous l'éditiez. Les valeurs actuelles ont été rechargées : vérifiez-les puis enregistrez à nouveau.");
-            return View(current);
-        }
-
-        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
-        var movie = await _db.Movies.AsNoTracking().Include(m => m.Genre).FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movies.GetByIdAsync(id.Value);
         return movie is null ? NotFound() : View(movie);
     }
 
@@ -144,18 +116,11 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
-        if (movie is null) return RedirectToAction(nameof(Index));
+        var result = await _movies.DeleteAsync(id);
+        if (result.Success) return RedirectToAction(nameof(Index));
 
-        if (!movie.IsAvailable)
-        {
-            TempData["Error"] = "Impossible de supprimer un film en cours de location.";
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        _db.Movies.Remove(movie);
-        await _db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        TempData["Error"] = result.Error;
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost]
@@ -177,7 +142,7 @@ public class MovieController : Controller
             var vm = await BuildDetailsAsync(id, input);
             return vm is null ? NotFound() : View(nameof(Details), vm);
         }
-        if (!await _db.Movies.AnyAsync(m => m.Id == id)) return NotFound();
+        if (!await _movies.ExistsAsync(id)) return NotFound();
 
         await _reviews.AddAsync(new Review
         {
@@ -195,27 +160,29 @@ public class MovieController : Controller
 
     private async Task<MovieDetailsViewModel?> BuildDetailsAsync(int id, ReviewInput? input)
     {
-        var movie = await _db.Movies.AsNoTracking().Include(m => m.Genre).FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movies.GetByIdAsync(id);
         if (movie is null) return null;
-
-        var customers = await _rentalDb.Customers.AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name })
-            .ToListAsync();
 
         return new MovieDetailsViewModel
         {
             Movie = movie,
             Reviews = await _reviews.GetByMovieAsync(id),
             AverageRating = await _reviews.AverageRatingAsync(id),
-            Customers = customers,
+            Customers = await _customers.GetCustomerSelectListAsync(),
             NewReview = input ?? new ReviewInput(),
         };
     }
 
+    private async Task CheckGenreAsync(Guid genreId)
+    {
+        if (ModelState.GetFieldValidationState(nameof(Movie.GenreId)) != ModelValidationState.Invalid
+            && !await _movies.GenreExistsAsync(genreId))
+            ModelState.AddModelError(nameof(Movie.GenreId), "Veuillez choisir un genre.");
+    }
+
     private async Task LoadGenresAsync(Guid? selectedId = null)
     {
-        var genres = await _db.Genres.AsNoTracking().OrderBy(g => g.Name).ToListAsync();
+        var genres = await _movies.GetGenresAsync();
         ViewData["GenreId"] = new SelectList(genres, nameof(Genre.Id), nameof(Genre.Name), selectedId);
     }
 }

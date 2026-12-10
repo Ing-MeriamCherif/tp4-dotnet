@@ -1,19 +1,17 @@
 using Cinema.Models;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Cinema.ViewModels;
 
 public class MovieIndexViewModel
 {
-    public IReadOnlyList<Movie> Movies { get; init; } = [];
+    public required PagedResult<Movie> Result { get; init; }
     public string? SortOrder { get; init; }
-    public int Page { get; init; }
-    public int PageSize { get; init; }
-    public int TotalCount { get; init; }
+    public string? Keyword { get; init; }
+    public Guid? GenreId { get; init; }
+    public bool OnlyAvailable { get; init; }
+    public IEnumerable<SelectListItem> Genres { get; init; } = [];
 
-    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
-    public bool HasPrevious => Page > 1;
-    public bool HasNext => Page < TotalPages;
-
-    public string NameSortParam => SortOrder == "name" ? "name_desc" : "name";
+    public string NameSortParam => SortOrder is null or "name" ? "name_desc" : "name";
     public string GenreSortParam => SortOrder == "genre" ? "genre_desc" : "genre";
 }

@@ -1,0 +1,86 @@
+@model Cinema.ViewModels.StatsViewModel
+@{
+    ViewData["Title"] = "Requêtes LINQ";
+}
+
+<h1>Requêtes LINQ (partie I.4 et I.5)</h1>
+<p class="text-muted">Chaque bloc appelle une méthode de <code>MovieService</code> ou de <code>RentalService</code>.</p>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Genre</label>
+        <select name="genreId" class="form-select">
+            @foreach (var g in Model.Genres) { <option value="@g.Id" selected="@(g.Id == Model.GenreId)">@g.Name</option> }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Mot-clé (n°7)</label>
+        <input name="keyword" value="@Model.Keyword" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Page (n°4)</label>
+        <input name="page" type="number" min="1" value="@Model.AvailablePaged.Page" class="form-control" />
+    </div>
+    <div class="col-auto align-self-end"><button class="btn btn-primary">Exécuter</button></div>
+</form>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <h5>1. Films du genre « @Model.GenreName » (choisi par nom)</h5>
+        <ul>@foreach (var m in Model.ByGenreName) { <li>@m.Name</li> }</ul>
+
+        <h5>2. Tous les films, OrderBy(Name).ThenBy(Genre)</h5>
+        <ul>@foreach (var m in Model.AllSorted) { <li>@m.Name (@m.Genre?.Name)</li> }</ul>
+
+        <h5>3. Films par GenreId (IMovieRepository.GetByGenreAsync)</h5>
+        <ul>@foreach (var m in Model.ByGenreId) { <li>@m.Name</li> }</ul>
+
+        <h5>5. Projection MovieListItemVm</h5>
+        <table class="table table-sm"><tr><th>Titre</th><th>Genre</th><th>Dispo</th></tr>
+            @foreach (var m in Model.MovieList) { <tr><td>@m.Name</td><td>@m.GenreName</td><td>@(m.IsAvailable ? "oui" : "non")</td></tr> }
+        </table>
+
+        <h5>6. Nombre de films par genre (y compris 0)</h5>
+        <table class="table table-sm"><tr><th>Genre</th><th>Films</th></tr>
+            @foreach (var c in Model.CountByGenre) { <tr><td>@c.GenreName</td><td>@c.MovieCount</td></tr> }
+        </table>
+
+        <h5>7. Recherche « @Model.Keyword »</h5>
+        <ul>@foreach (var m in Model.SearchResult) { <li>@m.Name</li> }</ul>
+
+        <h5>8. Le genre « @Model.GenreName » peut-il être supprimé ?</h5>
+        <p>@(Model.CanDeleteGenre ? "Oui, il ne contient aucun film." : "Non, il contient des films.")</p>
+    </div>
+
+    <div class="col-md-6">
+        <h5>9. Les 3 dernières locations de @Model.Customer?.Name</h5>
+        <ul>@foreach (var r in Model.LastRentals) { <li>@r.MovieTitle, @r.RentedAt.ToLocalTime().ToString("g")</li> }</ul>
+
+        <h5>10. Top 3 des films les plus loués</h5>
+        <ul>@foreach (var m in Model.MostRented) { <li>@m.Title : @m.RentalCount location(s)</li> }</ul>
+
+        <h5>11. Films jamais loués</h5>
+        <ul>@foreach (var m in Model.NeverRented) { <li>@m.Name</li> }</ul>
+
+        <h5>12. Moyenne de locations par client</h5>
+        <p>@Model.AverageRentalsPerCustomer.ToString("0.00")</p>
+
+        <h5>I.6 Historique de @Model.Customer?.Name (deux contextes)</h5>
+        <ul>@foreach (var r in Model.History) { <li>@r.MovieTitle, @r.RentedAt.ToLocalTime().ToString("g")</li> }</ul>
+    </div>
+</div>
+
+<h4 class="mt-4">4. Films disponibles du genre « @Model.GenreName », triés et paginés (page @Model.AvailablePaged.Page / @Model.AvailablePaged.TotalPages)</h4>
+<ul>@foreach (var m in Model.AvailablePaged.Items) { <li>@m.Name</li> }</ul>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <h6>SQL généré : exécution différée (bonne version)</h6>
+        <pre class="border rounded p-2 small"><code>@Model.AvailablePaged.Sql</code></pre>
+    </div>
+    <div class="col-md-6">
+        <h6>SQL généré : ToList() placé trop tôt</h6>
+        <pre class="border rounded p-2 small"><code>@Model.AvailablePagedTooEarly.Sql</code></pre>
+        <p class="small text-muted">Même résultat affiché (@string.Join(", ", Model.AvailablePagedTooEarly.Items.Select(m => m.Name))), mais toute la table est chargée puis filtrée, triée et paginée en mémoire.</p>
+    </div>
+</div>

@@ -2,23 +2,42 @@
 
 @{
     ViewData["Title"] = "Films";
+    var r = Model.Result;
 }
 
 <h1>Films</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+
+<p><a asp-action="Create">Ajouter un film</a></p>
+
+<form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-4"><input name="keyword" value="@Model.Keyword" class="form-control" placeholder="Rechercher un titre" /></div>
+    <div class="col-md-3">
+        <select name="genreId" class="form-select" asp-items="Model.Genres">
+            <option value="">Tous les genres</option>
+        </select>
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input type="checkbox" name="onlyAvailable" value="true" class="form-check-input" id="onlyAvailable" checked="@Model.OnlyAvailable" />
+        <label class="form-check-label" for="onlyAvailable">Disponibles seulement</label>
+    </div>
+    <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+    <div class="col-auto"><button class="btn btn-outline-primary">Filtrer</button></div>
+</form>
+
 <table class="table">
     <thead>
         <tr>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@Model.NameSortParam" asp-route-pageSize="@Model.PageSize">
-                    Name @(Model.SortOrder is null or "name" ? "▲" : Model.SortOrder == "name_desc" ? "▼" : "")
+                <a asp-action="Index" asp-route-sortOrder="@Model.NameSortParam" asp-route-keyword="@Model.Keyword"
+                   asp-route-genreId="@Model.GenreId" asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-pageSize="@r.PageSize">
+                    Titre @(Model.SortOrder is null or "name" ? "▲" : Model.SortOrder == "name_desc" ? "▼" : "")
                 </a>
             </th>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@Model.GenreSortParam" asp-route-pageSize="@Model.PageSize">
+                <a asp-action="Index" asp-route-sortOrder="@Model.GenreSortParam" asp-route-keyword="@Model.Keyword"
+                   asp-route-genreId="@Model.GenreId" asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-pageSize="@r.PageSize">
                     Genre @(Model.SortOrder == "genre" ? "▲" : Model.SortOrder == "genre_desc" ? "▼" : "")
                 </a>
             </th>
@@ -27,15 +46,15 @@
         </tr>
     </thead>
     <tbody>
-@foreach (var item in Model.Movies) {
+@foreach (var item in r.Items) {
         <tr>
             <td>@item.Name</td>
             <td>@item.Genre?.Name</td>
             <td>@(item.IsAvailable ? "Oui" : "Non")</td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                <a asp-action="Details" asp-route-id="@item.Id">Détails</a> |
+                <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
             </td>
         </tr>
 }
@@ -43,15 +62,11 @@
 </table>
 
 <nav class="d-flex align-items-center gap-3">
-    <a asp-action="Index"
-       asp-route-sortOrder="@Model.SortOrder"
-       asp-route-page="@(Model.Page - 1)"
-       asp-route-pageSize="@Model.PageSize"
-       class="btn btn-outline-secondary @(Model.HasPrevious ? "" : "disabled")">Précédent</a>
-    <span>Page @Model.Page / @Math.Max(1, Model.TotalPages) (@Model.TotalCount films)</span>
-    <a asp-action="Index"
-       asp-route-sortOrder="@Model.SortOrder"
-       asp-route-page="@(Model.Page + 1)"
-       asp-route-pageSize="@Model.PageSize"
-       class="btn btn-outline-secondary @(Model.HasNext ? "" : "disabled")">Suivant</a>
+    <a asp-action="Index" asp-route-sortOrder="@Model.SortOrder" asp-route-keyword="@Model.Keyword" asp-route-genreId="@Model.GenreId"
+       asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-page="@(r.Page - 1)" asp-route-pageSize="@r.PageSize"
+       class="btn btn-outline-secondary @(r.HasPrevious ? "" : "disabled")">Précédent</a>
+    <span>Page @r.Page / @r.TotalPages (@r.TotalCount films)</span>
+    <a asp-action="Index" asp-route-sortOrder="@Model.SortOrder" asp-route-keyword="@Model.Keyword" asp-route-genreId="@Model.GenreId"
+       asp-route-onlyAvailable="@Model.OnlyAvailable" asp-route-page="@(r.Page + 1)" asp-route-pageSize="@r.PageSize"
+       class="btn btn-outline-secondary @(r.HasNext ? "" : "disabled")">Suivant</a>
 </nav>

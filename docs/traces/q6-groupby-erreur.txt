@@ -1,0 +1,22 @@
+      System.InvalidOperationException: The LINQ expression 'DbSet<Genre>()
+          .SelectMany(
+              collectionSelector: g => DbSet<Movie>()
+                  .Where(m => EF.Property<Guid?>(g, "Id") != null && object.Equals(
+                      objA: (object)EF.Property<Guid?>(g, "Id"), 
+                      objB: (object)EF.Property<Guid?>(m, "GenreId")))
+                  .DefaultIfEmpty(), 
+              resultSelector: (g, c) => new TransparentIdentifier<Genre, Movie>(
+                  Outer = g, 
+                  Inner = c
+              ))
+          .GroupBy(ti => new { 
+              Id = ti.Outer.Id, 
+              Name = ti.Outer.Name
+           })
+          .Select(g0 => new GenreMovieCountVm(
+              g0.Key.Name, 
+              g0
+                  .AsQueryable()
+                  .Count(e0 => (int?)e0.Inner.Id != null)
+          ))
+          .OrderByDescending(e1 => e1.MovieCount)' could not be translated. Either rewrite the query in a form that can be translated, or switch to client evaluation explicitly by inserting a call to 'AsEnumerable', 'AsAsyncEnumerable', 'ToList', or 'ToListAsync'. See https://go.microsoft.com/fwlink/?linkid=2101038 for more information.
