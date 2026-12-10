@@ -1,4 +1,5 @@
 using Cinema.Data;
+using Cinema.Repositories;
 using Cinema.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -37,6 +38,11 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
 builder.Services.AddSingleton<ReviewService>();
 
 builder.Services.AddScoped<RentalService>();
+
+builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<CatalogDbContext>());
+builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<RentalDbContext>());
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 

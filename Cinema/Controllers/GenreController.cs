@@ -1,4 +1,4 @@
-using Cinema.Data;
+using Cinema.Repositories;
 using Cinema.Models;
 using Cinema.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -8,12 +8,17 @@ namespace Cinema.Controllers;
 
 public class GenreController : Controller
 {
-    private readonly CatalogDbContext _db;
+    private readonly IGenericRepository<Genre> _genres;
+    private readonly IUnitOfWork _uow;
 
-    public GenreController(CatalogDbContext db) => _db = db;
+    public GenreController(IGenericRepository<Genre> genres, IUnitOfWork uow)
+    {
+        _genres = genres;
+        _uow = uow;
+    }
 
     public async Task<IActionResult> Index()
-        => View(await _db.Genres.AsNoTracking().ToListAsync());
+        => View(await _genres.GetAllAsync());
 
     public IActionResult Create() => View();
 
@@ -23,8 +28,8 @@ public class GenreController : Controller
     {
         if (!ModelState.IsValid) return View(genre);
 
-        _db.Genres.Add(genre);
-        await _db.SaveChangesAsync();
+        await _genres.AddAsync(genre);
+        await _uow.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 }
