@@ -217,8 +217,9 @@ public class RentalService : IRentalService
     private Task<Dictionary<int, string>> GetTitlesAsync(IEnumerable<int> movieIds)
     {
         var ids = movieIds.Distinct().ToList();
-        return _movies.Query().AsNoTracking()
+        return _movies.Query()
             .Where(m => ids.Contains(m.Id))
+            .Select(m => new { m.Id, m.Name })
             .ToDictionaryAsync(m => m.Id, m => m.Name);
     }
 

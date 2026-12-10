@@ -1,0 +1,16 @@
+Partie III : déroulé du scénario (trace HTTP)
+
+1. Anonyme ouvre le catalogue      : GET /Movie -> HTTP 200 ; films listés = 5 ; lien « Mes locations » présent = False
+2. Anonyme tente /Rental/MesLocations : HTTP 302 -> http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+3. Inscription lina.121336@example.com (ville Bizerte) : HTTP 302 -> / ; connectée = True
+   ligne dans Utilisateurs (admin)  : lina.121336@example.com Bizerte Customer #2035
+4. Lina loue « Casablanca 121336 » (id 1008) : HTTP 302 -> /Rental/MesLocations ; ['Location enregistrée.'] ; Mes locations : Casablanca 121336 12/10/2026 12:13 PM D ; film disponible = False
+5. Lina reloue le même film        : HTTP 302 -> /Movie/Details/1008 ; message : ['Vous louez déjà ce film.']
+6. Lina tente Genre/Create          : GET -> HTTP 302 http://localhost:5129/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate ; POST direct -> HTTP 302
+7. Admin crée le genre « Documentaire 121336 » : HTTP 302 -> /Genre ; ['Genre « Documentaire 121336 » créé.'] ; présent dans la liste = True
+8. Admin ouvre Utilisateurs         : HTTP 200 ; 34 utilisateurs ; extrait :
+     admin@cinema.local               Tunis
+     karim.test@example.com           Sousse
+     lina.121336@example.com          Bizerte
+     race0.1004@example.com           Tunis
+     lina.121336@example.com          Bizerte
