@@ -1,0 +1,22 @@
+@model List<Cinema.ViewModels.UserListItemVm>
+@{
+    ViewData["Title"] = "Utilisateurs";
+}
+
+<h1>Utilisateurs</h1>
+<p class="text-muted">Lus avec <code>UserManager&lt;ApplicationUser&gt;</code> dans <code>CinemaIdentityDb</code>.</p>
+
+<table class="table">
+    <thead><tr><th>E-mail</th><th>Ville</th><th>Rôles</th><th>Client lié</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.Email</td>
+            <td>@u.City</td>
+            <td>@string.Join(", ", u.Roles)</td>
+            <td>@(u.CustomerId is int id ? $"#{id}" : "aucun")</td>
+        </tr>
+    }
+    </tbody>
+</table>

@@ -9,7 +9,10 @@
 
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 
-<p><a asp-action="Create">Ajouter un film</a></p>
+@if (User.IsInRole("Admin"))
+{
+    <p><a asp-action="Create">Ajouter un film</a></p>
+}
 
 <form method="get" class="row g-2 align-items-center mb-3">
     <div class="col-md-4"><input name="keyword" value="@Model.Keyword" class="form-control" placeholder="Rechercher un titre" /></div>
@@ -52,9 +55,11 @@
             <td>@item.Genre?.Name</td>
             <td>@(item.IsAvailable ? "Oui" : "Non")</td>
             <td>
-                <a asp-action="Details" asp-route-id="@item.Id">Détails</a> |
-                <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                <a asp-action="Details" asp-route-id="@item.Id">Détails</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <text> | <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> | <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a></text>
+                }
             </td>
         </tr>
 }

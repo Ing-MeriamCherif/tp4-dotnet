@@ -1,27 +1,27 @@
+using Cinema.Data;
 using Cinema.Models;
 using Cinema.Services;
 using Cinema.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Cinema.Controllers;
 
+[Authorize(Roles = IdentitySeeder.AdminRole)]
 public class MovieController : Controller
 {
     private readonly IMovieService _movies;
     private readonly IReviewService _reviews;
-    private readonly IRentalService _rentals;
-    private readonly ICustomerService _customers;
 
-    public MovieController(IMovieService movies, IReviewService reviews, IRentalService rentals, ICustomerService customers)
+    public MovieController(IMovieService movies, IReviewService reviews)
     {
         _movies = movies;
         _reviews = reviews;
-        _rentals = rentals;
-        _customers = customers;
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? keyword, Guid? genreId, bool onlyAvailable = false,
                                            string? sortOrder = null, int page = 1, int pageSize = 5)
     {
@@ -39,6 +39,7 @@ public class MovieController : Controller
         });
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
         if (id is null) return NotFound();
@@ -123,16 +124,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int id, int customerId)
-    {
-        var result = await _rentals.RentAsync(id, customerId);
-        if (result.Success) TempData["Success"] = "Film loué.";
-        else TempData["Error"] = result.Error;
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(int id, [Bind(Prefix = "NewReview")] ReviewInput input)
@@ -168,7 +160,6 @@ public class MovieController : Controller
             Movie = movie,
             Reviews = await _reviews.GetByMovieAsync(id),
             AverageRating = await _reviews.AverageRatingAsync(id),
-            Customers = await _customers.GetCustomerSelectListAsync(),
             NewReview = input ?? new ReviewInput(),
         };
     }

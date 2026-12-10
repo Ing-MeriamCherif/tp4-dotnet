@@ -1,15 +1,19 @@
 using Cinema.Models;
 using Cinema.Services;
+using Cinema.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cinema.Controllers;
 
+[Authorize(Roles = IdentitySeeder.AdminRole)]
 public class GenreController : Controller
 {
     private readonly IGenreService _genres;
 
     public GenreController(IGenreService genres) => _genres = genres;
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index() => View(await _genres.GetAllAsync());
 
     public IActionResult Create() => View();

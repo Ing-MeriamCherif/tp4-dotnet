@@ -1,9 +1,12 @@
 using Cinema.Models;
 using Cinema.Services;
+using Cinema.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cinema.Controllers;
 
+[Authorize(Roles = IdentitySeeder.AdminRole)]
 public class CustomerController : Controller
 {
     private readonly ICustomerService _customers;

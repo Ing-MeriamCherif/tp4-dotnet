@@ -1,0 +1,17 @@
+login client: (302, '/')
+login admin : (302, '/')
+route                        anonyme                                       client                                        admin
+/Movie                       200                                           200                                           200 
+/Movie/Details/1             200                                           200                                           200 
+/Movie/Create                302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Movie/Edit/1                302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Movie/Delete/1              302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Genre                       200                                           200                                           200 
+/Genre/Create                302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Genre/Edit/79e6f638-d7e7-4f63-8365-f172cb925381 302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Genre/Delete/79e6f638-d7e7-4f63-8365-f172cb925381 302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Rental/MesLocations         302 -> http://localhost:5129/Identity/Account/Login 200                                           200 
+/Rental                      302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/UserManagement              302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Customer                    302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 
+/Stats                       302 -> http://localhost:5129/Identity/Account/Login 302 -> http://localhost:5129/Identity/Account/AccessDenied 200 

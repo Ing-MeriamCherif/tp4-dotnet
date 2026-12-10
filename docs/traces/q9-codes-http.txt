@@ -1,0 +1,9 @@
+GET /Genre/Create  ([Authorize(Roles = "Admin")])
+
+Anonyme (navigateur)                                    HTTP 302  Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+Client connecté sans le rôle Admin (navigateur)         HTTP 302  Location: http://localhost:5129/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate
+
+Anonyme, requête AJAX (X-Requested-With)                HTTP 401  Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+Client sans rôle Admin, requête AJAX                    HTTP 403  Location: http://localhost:5129/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate
+
+Client, en suivant la redirection : URL finale http://localhost:5129/Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate | HTTP 200 | titre: Access denied

@@ -25,20 +25,22 @@
     <dd class="col-sm-10">@(Model.AverageRating is double avg ? $"{avg:0.0} / 5 ({Model.Reviews.Count} avis)" : "Pas encore d'avis")</dd>
 </dl>
 
-@if (m.IsAvailable)
+@if (m.IsAvailable && User.Identity?.IsAuthenticated == true)
 {
-    <form asp-action="Rent" asp-route-id="@m.Id" class="row g-2 align-items-center mb-3">
-        <div class="col-auto">
-            <select name="customerId" class="form-select" asp-items="Model.Customers"></select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Louer</button>
-        </div>
+    <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@m.Id" method="post" class="mb-3">
+        <button type="submit" class="btn btn-primary">Louer</button>
     </form>
+}
+else if (m.IsAvailable)
+{
+    <p><a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Details", "Movie", new { id = m.Id })">Connectez-vous</a> pour louer ce film.</p>
 }
 
 <p>
-    <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> |
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> <text>|</text>
+    }
     <a asp-action="Index">Retour à la liste</a>
 </p>
 
