@@ -1,0 +1,6 @@
+APRÈS correction (contrôle de propriété dans RentalService.GetDetailsForUserAsync)
+Karim, sa location           GET /Rental/Details/1005    -> HTTP 200 : 1005 Film Inception Genre Science-fiction Client Karim Test 
+Karim, location de Sara      GET /Rental/Details/1004    -> HTTP 404
+Admin, location de Sara      GET /Rental/Details/1004    -> HTTP 200 : 1004 Film Heat Genre Action Client Sara Test (sara.test@exam
+Karim, id inexistant         GET /Rental/Details/999999  -> HTTP 404
+Karim tente de rendre la location de Sara   -> 302 /Rental/MesLocations ['Location introuvable.']

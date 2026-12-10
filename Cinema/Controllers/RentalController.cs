@@ -43,7 +43,8 @@ public class RentalController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var rental = await _rentals.GetDetailsAsync(id);
+        var userId = _userManager.GetUserId(User)!;
+        var rental = await _rentals.GetDetailsForUserAsync(id, userId, User.IsInRole(IdentitySeeder.AdminRole));
         return rental is null ? NotFound() : View(rental);
     }
 

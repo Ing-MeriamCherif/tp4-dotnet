@@ -93,10 +93,13 @@ public class RentalService : IRentalService
         return owned ? await ReturnAsync(rentalId) : ServiceResult.Fail("Location introuvable.");
     }
 
-    public async Task<RentalDetailsVm?> GetDetailsAsync(int rentalId)
+    public async Task<RentalDetailsVm?> GetDetailsForUserAsync(int rentalId, string userId, bool isAdmin)
     {
+        var customerId = isAdmin ? null : await _accounts.GetCustomerIdAsync(userId);
+        if (!isAdmin && customerId is null) return null;
+
         var rental = await _rentals.Query().AsNoTracking()
-            .Where(r => r.Id == rentalId)
+            .Where(r => r.Id == rentalId && (isAdmin || r.CustomerId == customerId))
             .Select(r => new { r.Id, r.MovieId, r.CustomerId, CustomerName = r.Customer!.Name, CustomerEmail = r.Customer.Email, r.RentedAt })
             .FirstOrDefaultAsync();
         if (rental is null) return null;
