@@ -1,4 +1,4 @@
-namespace Cinema.Models;
+namespace Cinema.ViewModels;
 
 public class CustomerListItemViewModel
 {

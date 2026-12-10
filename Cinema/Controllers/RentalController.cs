@@ -1,5 +1,6 @@
 using Cinema.Data;
 using Cinema.Models;
+using Cinema.ViewModels;
 using Cinema.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,11 +9,11 @@ namespace Cinema.Controllers;
 
 public class RentalController : Controller
 {
-    private readonly ApplicationDbContext _catalog;
+    private readonly CatalogDbContext _catalog;
     private readonly RentalDbContext _rental;
     private readonly RentalService _service;
 
-    public RentalController(ApplicationDbContext catalog, RentalDbContext rental, RentalService service)
+    public RentalController(CatalogDbContext catalog, RentalDbContext rental, RentalService service)
     {
         _catalog = catalog;
         _rental = rental;

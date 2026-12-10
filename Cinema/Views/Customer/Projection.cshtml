@@ -1,4 +1,4 @@
-@model IEnumerable<Cinema.Models.CustomerListItemViewModel>
+@model IEnumerable<Cinema.ViewModels.CustomerListItemViewModel>
 
 @{
     ViewData["Title"] = "Clients";
@@ -31,5 +31,5 @@
     </tbody>
 </table>
 
-@{ var query = (Cinema.Models.QueryInfo)ViewData["Query"]!; }
+@{ var query = (Cinema.ViewModels.QueryInfo)ViewData["Query"]!; }
 <partial name="_QueryInfo" model="query" />

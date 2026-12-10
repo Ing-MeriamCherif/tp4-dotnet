@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Cinema.Models;
+namespace Cinema.ViewModels;
 
 public class ReviewInput
 {

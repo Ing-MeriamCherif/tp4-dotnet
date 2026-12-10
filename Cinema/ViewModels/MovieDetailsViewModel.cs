@@ -1,6 +1,8 @@
+using Cinema.Models;
+
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace Cinema.Models;
+namespace Cinema.ViewModels;
 
 public class MovieDetailsViewModel
 {

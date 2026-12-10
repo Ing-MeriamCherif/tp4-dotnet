@@ -1,4 +1,6 @@
-namespace Cinema.Models;
+using Cinema.Models;
+
+namespace Cinema.ViewModels;
 
 public class MovieIndexViewModel
 {

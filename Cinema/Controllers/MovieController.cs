@@ -1,5 +1,6 @@
 using Cinema.Data;
 using Cinema.Models;
+using Cinema.ViewModels;
 using Cinema.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -9,12 +10,12 @@ namespace Cinema.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly CatalogDbContext _db;
     private readonly RentalDbContext _rentalDb;
     private readonly RentalService _rentals;
     private readonly ReviewService _reviews;
 
-    public MovieController(ApplicationDbContext db, RentalDbContext rentalDb,
+    public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
                            RentalService rentals, ReviewService reviews)
     {
         _db = db;

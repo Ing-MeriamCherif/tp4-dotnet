@@ -1,5 +1,6 @@
 using Cinema.Data;
 using Cinema.Models;
+using Cinema.ViewModels;
 using Cinema.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,10 +9,10 @@ namespace Cinema.Controllers;
 
 public class ReviewController : Controller
 {
-    private readonly ApplicationDbContext _catalog;
+    private readonly CatalogDbContext _catalog;
     private readonly ReviewService _reviews;
 
-    public ReviewController(ApplicationDbContext catalog, ReviewService reviews)
+    public ReviewController(CatalogDbContext catalog, ReviewService reviews)
     {
         _catalog = catalog;
         _reviews = reviews;

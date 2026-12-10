@@ -12,11 +12,11 @@ public record RentalResult(bool Success, string? Error = null)
 
 public class RentalService
 {
-    private readonly ApplicationDbContext _catalog;
+    private readonly CatalogDbContext _catalog;
     private readonly RentalDbContext _rental;
     private readonly ILogger<RentalService> _logger;
 
-    public RentalService(ApplicationDbContext catalog, RentalDbContext rental, ILogger<RentalService> logger)
+    public RentalService(CatalogDbContext catalog, RentalDbContext rental, ILogger<RentalService> logger)
     {
         _catalog = catalog;
         _rental = rental;

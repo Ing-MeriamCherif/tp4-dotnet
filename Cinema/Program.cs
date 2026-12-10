@@ -18,7 +18,7 @@ builder.Services.AddControllersWithViews(options =>
     m.SetValueMustBeANumberAccessor(field => $"Le champ {field} doit être un nombre.");
 });
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
