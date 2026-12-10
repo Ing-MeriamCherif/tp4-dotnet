@@ -1,0 +1,29 @@
+Table
+-----
+__EFMigrationsHistory
+AspNetRoleClaims
+AspNetRoles
+AspNetUserClaims
+AspNetUserLogins
+AspNetUserRoles
+AspNetUsers
+AspNetUserTokens
+Colonne Type Octets Nullable
+------- ---- ------ --------
+Id nvarchar 900 0
+City nvarchar 200 1
+CustomerId int 4 1
+UserName nvarchar 512 1
+NormalizedUserName nvarchar 512 1
+Email nvarchar 512 1
+NormalizedEmail nvarchar 512 1
+EmailConfirmed bit 1 0
+PasswordHash nvarchar -1 1
+SecurityStamp nvarchar -1 1
+ConcurrencyStamp nvarchar -1 1
+PhoneNumber nvarchar -1 1
+PhoneNumberConfirmed bit 1 0
+TwoFactorEnabled bit 1 0
+LockoutEnd datetimeoffset 10 1
+LockoutEnabled bit 1 0
+AccessFailedCount int 4 0
