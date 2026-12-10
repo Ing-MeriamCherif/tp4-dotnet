@@ -1,0 +1,3 @@
+AVANT correction : Karim est connecté ; sa location a l'id 1005 ; celle de Sara a l'id 1004
+GET /Rental/Details/1005 (la sienne)      -> HTTP 200 : 1005 Film Inception Genre Science-fiction Client Karim Test (karim.test@example.com) Loué le Thursday, December 10, 2026 12:12 PM Retour à mes locatio
+GET /Rental/Details/1004 (celle de Sara)  -> HTTP 200 : 1004 Film Heat Genre Action Client Sara Test (sara.test@example.com) Loué le Thursday, December 10, 2026 12:12 PM Retour à mes locations © 2026 - Cine

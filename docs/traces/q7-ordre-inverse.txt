@@ -1,0 +1,7 @@
+Program.cs : app.UseAuthorization(); puis app.UseAuthentication();  (ordre inversé)
+
+POST login admin                -> HTTP 302 Location: /  (cookie reçu : True)
+GET /Genre/Create                -> HTTP 302 Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+GET /Rental/MesLocations         -> HTTP 302 Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+GET /UserManagement              -> HTTP 302 Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FUserManagement
+GET /Movie (anonyme autorisé)   -> HTTP 200 ; barre de navigation : utilisateur affiché = True, lien Utilisateurs = True

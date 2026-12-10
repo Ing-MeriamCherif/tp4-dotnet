@@ -6,6 +6,10 @@ namespace Cinema.Services;
 public interface IRentalService
 {
     Task<ServiceResult> RentAsync(int movieId, int customerId);
+    Task<ServiceResult> RentForUserAsync(string userId, int movieId);
+    Task<List<RentalHistoryItemVm>> GetMyRentalsAsync(string userId);
+    Task<ServiceResult> ReturnForUserAsync(int rentalId, string userId);
+    Task<RentalDetailsVm?> GetDetailsAsync(int rentalId);
     Task<ServiceResult> ReturnAsync(int rentalId);
     Task<List<RentalListItemVm>> GetAllAsync();
 

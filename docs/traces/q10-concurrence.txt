@@ -1,0 +1,29 @@
+Film de test : The Matrix (id 1004), créé par l'admin
+
+10 clients différents cliquent « Louer » au même instant :
+  race0.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race1.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race2.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race3.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race4.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race5.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race6.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race7.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race8.1004@example.com       -> /Movie/Details/1004    ['Ce film est déjà loué.']
+  race9.1004@example.com       -> /Rental/MesLocations   ['Location enregistrée.']
+
+Locations réussies : 1 / 10
+Id Name IsAvailable NbLocations
+-- ---- ----------- -----------
+1004 The Matrix 0 1
+
+Deuxième série : 20 clients, 3 manches, un nouveau film par manche
+  manche 1 (film 1005) : 13 x « Ce film est déjà loué. » ; 6 x « Ce film vient d'être loué par quelqu'un d'autre. » ; 1 x « Location enregistrée. »
+  manche 2 (film 1006) : 13 x « Ce film est déjà loué. » ; 6 x « Ce film vient d'être loué par quelqu'un d'autre. » ; 1 x « Location enregistrée. »
+  manche 3 (film 1007) : 9 x « Ce film est déjà loué. » ; 10 x « Ce film vient d'être loué par quelqu'un d'autre. » ; 1 x « Location enregistrée. »
+Conflits interceptés (DbUpdateConcurrencyException) dans les logs : 22
+Id Name IsAvailable NbLocations
+-- ---- ----------- -----------
+1005 Film concurrence 1-944 0 1
+1006 Film concurrence 2-944 0 1
+1007 Film concurrence 3-944 0 1

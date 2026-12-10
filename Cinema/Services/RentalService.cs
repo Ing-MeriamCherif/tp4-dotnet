@@ -11,15 +11,18 @@ public class RentalService : IRentalService
     private readonly IGenericRepository<Customer> _customers;
     private readonly IMovieRepository _movies;
     private readonly IUnitOfWork _uow;
+    private readonly ICustomerAccountService _accounts;
     private readonly ILogger<RentalService> _logger;
 
     public RentalService(IGenericRepository<Rental> rentals, IGenericRepository<Customer> customers,
-                         IMovieRepository movies, IUnitOfWork uow, ILogger<RentalService> logger)
+                         IMovieRepository movies, IUnitOfWork uow,
+                         ICustomerAccountService accounts, ILogger<RentalService> logger)
     {
         _rentals = rentals;
         _customers = customers;
         _movies = movies;
         _uow = uow;
+        _accounts = accounts;
         _logger = logger;
     }
 
@@ -67,6 +70,44 @@ public class RentalService : IRentalService
             }
             return ServiceResult.Fail("La location n'a pas pu être enregistrée. Le film est toujours disponible.");
         }
+    }
+
+    public async Task<ServiceResult> RentForUserAsync(string userId, int movieId)
+    {
+        var customerId = await _accounts.GetCustomerIdAsync(userId);
+        return customerId is int id
+            ? await RentAsync(movieId, id)
+            : ServiceResult.Fail("Utilisateur introuvable.");
+    }
+
+    public async Task<List<RentalHistoryItemVm>> GetMyRentalsAsync(string userId)
+    {
+        var customerId = await _accounts.GetCustomerIdAsync(userId);
+        return customerId is int id ? await GetRentalHistoryAsync(id) : [];
+    }
+
+    public async Task<ServiceResult> ReturnForUserAsync(int rentalId, string userId)
+    {
+        var customerId = await _accounts.GetCustomerIdAsync(userId);
+        var owned = customerId is int id && await _rentals.Query().AnyAsync(r => r.Id == rentalId && r.CustomerId == id);
+        return owned ? await ReturnAsync(rentalId) : ServiceResult.Fail("Location introuvable.");
+    }
+
+    public async Task<RentalDetailsVm?> GetDetailsAsync(int rentalId)
+    {
+        var rental = await _rentals.Query().AsNoTracking()
+            .Where(r => r.Id == rentalId)
+            .Select(r => new { r.Id, r.MovieId, r.CustomerId, CustomerName = r.Customer!.Name, CustomerEmail = r.Customer.Email, r.RentedAt })
+            .FirstOrDefaultAsync();
+        if (rental is null) return null;
+
+        var movie = await _movies.Query().AsNoTracking()
+            .Where(m => m.Id == rental.MovieId)
+            .Select(m => new { m.Name, GenreName = m.Genre!.Name })
+            .FirstOrDefaultAsync();
+
+        return new RentalDetailsVm(rental.Id, rental.MovieId, movie?.Name ?? $"Film #{rental.MovieId} (supprimé)", movie?.GenreName,
+                                   rental.CustomerId, rental.CustomerName, rental.CustomerEmail, rental.RentedAt);
     }
 
     public async Task<ServiceResult> ReturnAsync(int rentalId)
