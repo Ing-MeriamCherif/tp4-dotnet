@@ -69,8 +69,11 @@ builder.Services.AddScoped<IGenreService, GenreService>();
 builder.Services.AddScoped<IRentalService, RentalService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
 
 var app = builder.Build();
+
+await IdentitySeeder.SeedAsync(app.Services);
 
 if (!app.Environment.IsDevelopment())
 {

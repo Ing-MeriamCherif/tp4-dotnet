@@ -12,7 +12,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Cinema.Data;
 using Cinema.Models;
+using Cinema.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -30,14 +32,17 @@ namespace Cinema.Areas.Identity.Pages.Account
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
+        private readonly ICustomerAccountService _customerAccounts;
 
         public RegisterModel(
             UserManager<ApplicationUser> userManager,
             IUserStore<ApplicationUser> userStore,
             SignInManager<ApplicationUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            ICustomerAccountService customerAccounts)
         {
+            _customerAccounts = customerAccounts;
             _userManager = userManager;
             _userStore = userStore;
             _emailStore = GetEmailStore();
@@ -99,6 +104,10 @@ namespace Cinema.Areas.Identity.Pages.Account
             [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
 
+            [StringLength(100, ErrorMessage = "Le nom ne doit pas dépasser {1} caractères.")]
+            [Display(Name = "Nom (facultatif)")]
+            public string FullName { get; set; }
+
             [Required(ErrorMessage = "La ville est obligatoire.")]
             [StringLength(100, ErrorMessage = "La ville ne doit pas dépasser {1} caractères.")]
             [Display(Name = "Ville")]
@@ -128,6 +137,16 @@ namespace Cinema.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+                    await _userManager.AddToRoleAsync(user, IdentitySeeder.CustomerRole);
+
+                    try
+                    {
+                        await _customerAccounts.EnsureCustomerAsync(user, Input.FullName);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Client non créé à l'inscription de {Email} : il sera créé à la première location", Input.Email);
+                    }
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
