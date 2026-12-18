@@ -11,7 +11,6 @@ Branche `tp4` du dépôt. La branche `main` garde l'état validé des TP2 et TP3
 4. [Requêtes LINQ et SQL généré](#requêtes-linq-et-sql-généré)
 5. [Partie III : scénario déroulé](#partie-iii--scénario-déroulé)
 6. [Ce qui n'a pas marché et comment je l'ai résolu](#ce-qui-na-pas-marché-et-comment-je-lai-résolu)
-7. [Historique des commits](#historique-des-commits)
 
 ---
 
@@ -863,20 +862,3 @@ Scénario rejoué avec une nouvelle cliente, Nour (ville Monastir), et un nouvea
 
 8. **LocalDB indisponible sous Linux** (hérité du TP2). SQL Server 2022 et MongoDB tournent dans Docker (`docker-compose.yml`),
    et `appsettings.Development.json` remplace les chaînes de connexion LocalDB.
-
----
-
-## Historique des commits
-
-- `b9b703a` TP4 partie I.1 : arborescence en couches (CatalogDbContext, dossier ViewModels)
-- `e05aaa9` TP4 partie I.2 : repository générique, résolution du DbContext (Q1) et Unit of Work (Q2)
-- `2ddad0b` TP4 parties I.3 à I.6 : repositories spécifiques, services, requêtes LINQ 1 à 12, historique sur deux contextes (Q3, Q4)
-- `12453ad` TP4 partie I.7 : durées de vie, captive dependency reproduite (Q5)
-- `93f4f8f` TP4 partie II.1 : Identity dans un contexte dédié (AppIdentityDbContext), ApplicationUser avec City, pages scaffoldées (Q6, Q7)
-- `31cd3b9` TP4 parties II.2 et II.3 : client créé à l'inscription avec repli paresseux (Q8), rôles et compte admin seedés, mot de passe via User Secrets
-- `7284d24` TP4 partie II.4 : règles d'autorisation (anonyme, client, admin), page Utilisateurs pour l'admin (Q9)
-- `bbb2955` TP4 partie II.5 : louer un film (POST /Rental/Louer/{movieId}), Mes locations, concurrence par RowVersion (Q10), action Details encore vulnérable (Q11)
-- `85d4d30` TP4 Q11 : correction de l'IDOR, contrôle de propriété dans RentalService (Details et Rendre)
-- `f8dcb8b` TP4 : paquets EF Core et Identity en 10.0.16 (correctif de sécurité), titres chargés par projection
-
-Plus le commit qui ajoute ce compte rendu.
