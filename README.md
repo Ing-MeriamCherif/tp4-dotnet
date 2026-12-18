@@ -1,11 +1,9 @@
-# Frameworks de développement : projet Cinema (ASP.NET Core MVC)
+# TP4 : architecture en couches, LINQ et Identity (projet Cinema, ASP.NET Core MVC)
 
-| TP | Où le trouver |
-|---|---|
-| TP2 et TP3 : EF Core, CRUD, deux DbContext, seed data, MongoDB | branche `main` |
-| TP4 : architecture en couches, repository générique, LINQ, Identity | branche `tp4` |
+Suite du projet Cinema des TP2 et TP3 (dépôt https://github.com/Ing-MeriamCherif/tp-dotnet).
+L'historique Git contient les commits des TP précédents, puis au moins un commit par partie du TP4.
 
-## TP4
+## Livrables
 
 - Compte rendu complet (réponses Q1 à Q11, SQL généré, scénario de la partie III, difficultés rencontrées) :
   [`docs/TP4-compte-rendu.md`](docs/TP4-compte-rendu.md), version PDF : [`docs/TP4-compte-rendu.pdf`](docs/TP4-compte-rendu.pdf)
