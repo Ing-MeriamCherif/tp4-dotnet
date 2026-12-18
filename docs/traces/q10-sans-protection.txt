@@ -1,0 +1,13 @@
+Q10 : reproduction de la double location SANS protection
+Modification temporaire (annulée ensuite) dans CatalogDbContext.OnModelCreating :
+    mb.Entity<Movie>().Property(m => m.RowVersion).IsConcurrencyToken(false);
+=> l'UPDATE Movies ne contient plus "AND [RowVersion] = @original".
+
+20 clients connectés cliquent « Louer » sur le même film au même instant (requêtes synchronisées par une barrière) :
+  manche 1 (film 2009) : 16 x « Ce film est déjà loué. » ; 4 x « Location enregistrée. »
+  locations en base pour ce film : 4   <-- le même film loué 4 fois
+
+Même test, protection RowVersion remise :
+  manche 1 (film 2010) : 19 x « Ce film est déjà loué. » ; 1 x « Location enregistrée. » ; locations en base : 1
+  manche 2 (film 2011) : 13 x « Ce film est déjà loué. » ; 6 x « Ce film vient d'être loué par quelqu'un d'autre. » ; 1 x « Location enregistrée. » ; locations en base : 1
+  Conflits « Conflit de concurrence sur le film … : location refusée » dans le journal : 6

@@ -111,6 +111,10 @@ fail: Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware[1]
          at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
 ```
 
+
+![page d'erreur en Development, `GET /Genre` avec la première version du repository (reproduite sur le commit I.2)](captures/Q1-erreur-resolution-dbcontext.png)
+*Capture : page d'erreur en Development, `GET /Genre` avec la première version du repository (reproduite sur le commit I.2)*
+
 **Pourquoi.** Le constructeur de `GenericRepository<T>` demande un `DbContext`, c'est-à-dire la classe de base abstraite.
 `AddDbContext<CatalogDbContext>()` et `AddDbContext<RentalDbContext>()` n'enregistrent que les types **concrets**
 (`CatalogDbContext`, `RentalDbContext` et leurs `DbContextOptions<>`), jamais `DbContext`.
@@ -266,6 +270,10 @@ gigantesque, il faudrait découper la liste en lots.
 
 La même stratégie sert pour `GetAllAsync` (page admin des locations), la requête n°10 et la requête n°11.
 
+
+![page « Requêtes LINQ » (`/Stats`) : historique de Sara Test, titres lus dans le catalogue et locations dans la base location](captures/Q4-historique-deux-contextes.png)
+*Capture : page « Requêtes LINQ » (`/Stats`) : historique de Sara Test, titres lus dans le catalogue et locations dans la base location*
+
 ### Q5. MovieService enregistré en singleton : captive dependency
 
 **En Development**, l'application **refuse de démarrer**. `ValidateScopes` et `ValidateOnBuild` sont activés par défaut dans cet environnement :
@@ -357,6 +365,10 @@ LockoutEnabled bit 1 0
 AccessFailedCount int 4 0
 ```
 
+
+![tables `AspNet*` de `CinemaIdentityDb` et colonnes `City` et `CustomerId` de `AspNetUsers` (requêtes sqlcmd dans le conteneur SQL Server)](captures/Q6-tables-identity-city.png)
+*Capture : tables `AspNet*` de `CinemaIdentityDb` et colonnes `City` et `CustomerId` de `AspNetUsers` (requêtes sqlcmd dans le conteneur SQL Server)*
+
 ### Q7. Inverser UseAuthentication() et UseAuthorization()
 
 Test réalisé en plaçant `app.UseAuthorization();` **avant** `app.UseAuthentication();` :
@@ -370,6 +382,10 @@ GET /Rental/MesLocations         -> HTTP 302 Location: http://localhost:5129/Ide
 GET /UserManagement              -> HTTP 302 Location: http://localhost:5129/Identity/Account/Login?ReturnUrl=%2FUserManagement
 GET /Movie (anonyme autorisé)   -> HTTP 200 ; barre de navigation : utilisateur affiché = True, lien Utilisateurs = True
 ```
+
+
+![ordre inversé : l'admin, connecté (son e-mail est dans la barre), est renvoyé vers Login en ouvrant `/Genre/Create`](captures/Q7-ordre-inverse-admin-renvoye-login.png)
+*Capture : ordre inversé : l'admin, connecté (son e-mail est dans la barre), est renvoyé vers Login en ouvrant `/Genre/Create`*
 
 **Comportement observé.** La connexion réussit et le cookie est bien envoyé, mais **toutes** les pages protégées
 redirigent vers la page de connexion, même pour l'administrateur. Si l'on se reconnecte, on revient sur Login : c'est une boucle.
@@ -435,6 +451,10 @@ Client, en suivant la redirection : URL finale http://localhost:5129/Identity/Ac
 Le handler cookie d'Identity transforme le *challenge* (401) et le *forbid* (403) en redirections pour un navigateur.
 Pour une requête AJAX, il renvoie les vrais codes.
 
+
+![un client connecté ouvre `/Genre/Create` : redirection vers la page Access denied](captures/III-6-client-acces-refuse.png)
+*Capture : un client connecté ouvre `/Genre/Create` : redirection vers la page Access denied*
+
 Matrice complète testée pour les trois profils :
 
 ```
@@ -470,6 +490,15 @@ route                        anonyme                                       clien
 | 5 | `INSERT Rentals (film 7, client A)` | `INSERT Rentals (film 7, client B)` |
 
 Les deux vérifications (t1, t2) ont lieu avant les deux écritures. Le film est loué **deux fois**.
+
+
+**Reproduction réelle.** Protection retirée temporairement (`Property(m => m.RowVersion).IsConcurrencyToken(false)` dans
+`CatalogDbContext`), puis 20 clients connectés cliquent « Louer » sur le même film au même instant :
+16 sont arrêtés par la vérification `IsAvailable`, mais **4 locations sont enregistrées pour le même film**
+(trace : `docs/traces/q10-sans-protection.txt`).
+
+![sans protection, page « Toutes les locations » de l'admin filtrée sur le film du test : le même film loué 4 fois](captures/Q10a-sans-protection-film-loue-4-fois.png)
+*Capture : sans protection, page « Toutes les locations » de l'admin filtrée sur le film du test : le même film loué 4 fois*
 
 **Protection mise en place.** `Movie.RowVersion` (`[Timestamp]`, colonne `rowversion` ajoutée par la migration `MovieConstraints`)
 sert de jeton de concurrence optimiste. EF ajoute l'ancienne valeur dans la clause `WHERE` (SQL relevé dans les logs) :
@@ -534,6 +563,12 @@ Dans le premier essai à 10 clients, les requêtes ne se sont pas chevauchées a
 ont été arrêtés par la vérification `IsAvailable`. Avec 20 clients sur 3 manches, **22 conflits** ont été interceptés par
 `RowVersion`, et chaque film a été loué **exactement une fois**.
 
+
+Le même test refait après avoir remis la protection : 1 seule location par film, et 6 clients reçoivent le message de conflit.
+
+![avec `RowVersion`, un client perdant voit « Ce film vient d'être loué par quelqu'un d'autre. »](captures/Q10b-avec-rowversion-conflit-detecte.png)
+*Capture : avec `RowVersion`, un client perdant voit « Ce film vient d'être loué par quelqu'un d'autre. »*
+
 ### Q11. Lire la location d'un autre client en changeant l'URL
 
 **Avant correction** (commit `bbb2955`), `RentalController.Details(int id)` chargeait la location par son seul identifiant :
@@ -545,6 +580,10 @@ GET /Rental/Details/1004 (celle de Sara)  -> HTTP 200 : 1004 Film Heat Genre Act
 ```
 
 Karim, connecté, lit la location de Sara (film, nom, e-mail, date) en remplaçant `1005` par `1004` dans l'URL.
+
+
+![avant correction : Karim (connecté, voir la barre) ouvre `/Rental/Details/1004`, la location de Sara](captures/Q11a-avant-karim-lit-location-sara.png)
+*Capture : avant correction : Karim (connecté, voir la barre) ouvre `/Rental/Details/1004`, la location de Sara*
 
 **Nom de la vulnérabilité** : **IDOR** (*Insecure Direct Object Reference*), de la famille **Broken Access Control**,
 n°1 du classement OWASP Top 10 (A01:2021). L'authentification est correcte (`[Authorize]`), mais **l'autorisation sur l'objet**
@@ -576,6 +615,10 @@ Admin, location de Sara      GET /Rental/Details/1004    -> HTTP 200 : 1004 Film
 Karim, id inexistant         GET /Rental/Details/999999  -> HTTP 404
 Karim tente de rendre la location de Sara   -> 302 /Rental/MesLocations ['Location introuvable.']
 ```
+
+
+![après correction : Karim tente de rendre la location de Sara, le service refuse (« Location introuvable. »). `GET /Rental/Details/1004` renvoie 404 sans contenu](captures/Q11b-apres-karim-rendre-location-sara-refuse.png)
+*Capture : après correction : Karim tente de rendre la location de Sara, le service refuse (« Location introuvable. »). `GET /Rental/Details/1004` renvoie 404 sans contenu*
 
 ---
 
@@ -679,6 +722,10 @@ l'exécution est **immédiate** et la requête ne contient ni `WHERE`, ni `ORDER
 mais le coût grandit avec la taille du catalogue au lieu de la taille d'une page, et la base ne peut plus utiliser ses index.
 Les deux SQL s'affichent côte à côte sur la page `/Stats`.
 
+
+![page `/Stats` : SQL de la requête n°4 (pagination `OFFSET … FETCH`) à côté de la version « ToList() trop tôt »](captures/I5-requete4-sql.png)
+*Capture : page `/Stats` : SQL de la requête n°4 (pagination `OFFSET … FETCH`) à côté de la version « ToList() trop tôt »*
+
 ---
 
 ## Partie III : scénario déroulé
@@ -714,6 +761,44 @@ Partie III : déroulé du scénario (trace HTTP)
 | 6 | Client tente `Genre/Create` | accès refusé | 302 vers `/Identity/Account/AccessDenied` (GET et POST) |
 | 7 | Admin crée un genre | succès | « Genre … créé. », présent dans la liste |
 | 8 | Admin ouvre la liste des utilisateurs | e-mails et villes affichés | tableau e-mail, ville, rôles, client lié |
+
+
+### Captures du scénario
+
+Scénario rejoué avec une nouvelle cliente, Nour (ville Monastir), et un nouveau film, « Le Fabuleux Destin ».
+
+![1. anonyme : catalogue affiché, pas de lien « Mes locations »](captures/III-1-anonyme-catalogue.png)
+*Capture : 1. anonyme : catalogue affiché, pas de lien « Mes locations »*
+
+![2. anonyme sur `/Rental/MesLocations` : redirection vers la page de connexion](captures/III-2-anonyme-redirige-login.png)
+*Capture : 2. anonyme sur `/Rental/MesLocations` : redirection vers la page de connexion*
+
+![3a. formulaire d'inscription avec le champ Ville](captures/III-3a-inscription-formulaire.png)
+*Capture : 3a. formulaire d'inscription avec le champ Ville*
+
+![3b. page Utilisateurs (admin), filtrée sur l'admin et la nouvelle cliente : ville Monastir, rôle Customer, client lié #3003](captures/III-3b-utilisateur-et-client-crees.png)
+*Capture : 3b. page Utilisateurs (admin), filtrée sur l'admin et la nouvelle cliente : ville Monastir, rôle Customer, client lié #3003*
+
+![4a. le film est disponible, bouton Louer](captures/III-4a-film-disponible.png)
+*Capture : 4a. le film est disponible, bouton Louer*
+
+![4b. location créée, redirection vers Mes locations](captures/III-4b-location-creee.png)
+*Capture : 4b. location créée, redirection vers Mes locations*
+
+![4c. le film est maintenant indisponible](captures/III-4c-film-indisponible.png)
+*Capture : 4c. le film est maintenant indisponible*
+
+![5. même cliente, même film : refus « Vous louez déjà ce film. »](captures/III-5-relocation-refusee.png)
+*Capture : 5. même cliente, même film : refus « Vous louez déjà ce film. »*
+
+![6. la cliente tente `/Genre/Create` : accès refusé](captures/III-6-client-acces-refuse.png)
+*Capture : 6. la cliente tente `/Genre/Create` : accès refusé*
+
+![7. l'admin crée le genre « Animation » : succès](captures/III-7-admin-cree-genre.png)
+*Capture : 7. l'admin crée le genre « Animation » : succès*
+
+![8. l'admin ouvre la liste des utilisateurs : e-mails et villes (comptes de test automatisés masqués)](captures/III-8-admin-utilisateurs.png)
+*Capture : 8. l'admin ouvre la liste des utilisateurs : e-mails et villes (comptes de test automatisés masqués)*
 
 ---
 
